@@ -16,7 +16,7 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,10 +41,16 @@ jobs:
       - name: Check Python style
         run: uv run ruff check src tests scripts
 
+      - name: Check Python formatting
+        run: uv run ruff format --check src tests scripts
+
+      - name: Download and verify the pinned project dataset
+        run: uv run dsm-project download-data
+
       - name: Build package
         run: uv build
 
-      - name: Run tests and executable examples
+      - name: Run tests, executable examples, and project notebooks
         run: uv run pytest -q
 
       - name: Run end-to-end smoke path
