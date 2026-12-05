@@ -1,0 +1,36 @@
+# Same design as configs/fitness.toml, but pointed at the small constructed
+# fixture in data/fixtures/fitness so tests run in CI without downloading data.
+
+[project]
+name = "Smart Fitness Calorie Predictor (test fixture)"
+intended_user = "Automated tests"
+
+[dataset]
+adapter = "fitness_hf"
+name = "Constructed fitness fixture"
+source = "scripts/make_fitness_fixture.py (synthetic, no real observations)"
+license = "Same as this repository"
+directory = "data/fixtures/fitness"
+verify_checksums = false
+observation_unit = "one constructed exercise session"
+identifier = "User_ID"
+
+[tasks.regression]
+name = "estimate the calories burned in a session"
+target = "Calories"
+metric = "mean_absolute_error"
+
+[tasks.classification]
+name = "label a session as a low, medium, or high calorie burn"
+target = "Burn_Level"
+metric = "macro_f1"
+cutoff_rounding_kcal = 5
+
+[tasks.unsupervised]
+name = "find recurring workout profiles and unusual sessions"
+metric = "silhouette_stability_and_noise_fraction"
+
+[split]
+random_state = 438
+validation_fraction = 0.2
+test_fraction = 0.2
