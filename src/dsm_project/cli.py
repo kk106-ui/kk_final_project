@@ -10,7 +10,7 @@ import uvicorn
 
 from dsm_project.artifacts import save_bundle
 from dsm_project.config import load_config
-from dsm_project.data import load_project_dataset
+from dsm_project.data import download_fitness_data, load_project_dataset
 from dsm_project.experiments import (
     fit_supervised_candidate,
     run_clustering_example,
@@ -54,6 +54,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", default="configs/example.toml")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("verify", help="verify the complete reference path")
+    download = commands.add_parser(
+        "download-data", help="download and verify the pinned fitness dataset"
+    )
+    download.add_argument("--directory", default="data/local")
     train = commands.add_parser("train-example", help="write an example model bundle")
     train.add_argument("--model", default="logistic_regression")
     train.add_argument("--output", default="artifacts/example-classifier")
@@ -71,6 +75,11 @@ def main() -> None:
     configure_logging()
     if arguments.command == "verify":
         print(json.dumps(verify(arguments.config), indent=2, sort_keys=True))
+        return
+    if arguments.command == "download-data":
+        paths = download_fitness_data(arguments.directory)
+        for name, path in paths.items():
+            print(f"Verified {name}: {path}")
         return
     if arguments.command == "train-example":
         config = load_config(arguments.config)
