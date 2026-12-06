@@ -2,7 +2,7 @@
 
 **Final project for CMOR 438 / INDE 577**
 
-How accurately can we predict the calories someone burns in a workout from
+How accurately can we predict the **calories someone burns in a workout** from
 their body measurements and what a fitness tracker records during the session?
 This repository answers that question with ten machine-learning algorithms that
 I implemented from scratch, six case-study notebooks, a tested Python package,
