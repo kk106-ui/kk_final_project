@@ -1,0 +1,37 @@
+# Project configuration for the Smart Fitness Calorie Predictor.
+# Every notebook and script reads this file, so changing a value here changes
+# the experiment everywhere at once.
+
+[project]
+name = "Smart Fitness Calorie Predictor"
+intended_user = "A person using a fitness app who wants an approximate calorie estimate after a workout"
+
+[dataset]
+adapter = "fitness_hf"
+name = "Calorie Burnt 15k"
+source = "https://huggingface.co/datasets/mnemoraorg/calorie-burnt-15k at revision 9dca55da9b358b69ec4b1473e586255ba5bca8d1, first retrieved 2026-10-31"
+license = "ECL-2.0, as declared on the Hugging Face dataset card"
+directory = "data/local"
+verify_checksums = true
+observation_unit = "one exercise session recorded for one person"
+identifier = "User_ID"
+
+[tasks.regression]
+name = "estimate the calories burned in a session"
+target = "Calories"
+metric = "mean_absolute_error"
+
+[tasks.classification]
+name = "label a session as a low, medium, or high calorie burn"
+target = "Burn_Level"
+metric = "macro_f1"
+cutoff_rounding_kcal = 5
+
+[tasks.unsupervised]
+name = "find recurring workout profiles and unusual sessions"
+metric = "silhouette_stability_and_noise_fraction"
+
+[split]
+random_state = 438
+validation_fraction = 0.2
+test_fraction = 0.2
