@@ -1,6 +1,6 @@
 # Smart Fitness Calorie Predictor
 
-**Final project for CMOR 438 / INDE 577 (Data Science and Machine Learning, Rice University).**
+**Final project for CMOR 438 / INDE 577**
 
 How accurately can we predict the calories someone burns in a workout from
 their body measurements and what a fitness tracker records during the session?
