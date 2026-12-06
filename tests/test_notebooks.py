@@ -9,7 +9,23 @@ from nbclient import NotebookClient
 PROJECT_ROOT = Path(__file__).parents[1]
 REFERENCE_NOTEBOOKS = sorted((PROJECT_ROOT / "examples").glob("**/*.ipynb"))
 GUIDED_TEMPLATE = PROJECT_ROOT / "notebooks/00-guided-case-study-template.ipynb"
-NOTEBOOKS = [*REFERENCE_NOTEBOOKS, GUIDED_TEMPLATE]
+STUDENT_NOTEBOOKS = sorted(
+    path
+    for path in (PROJECT_ROOT / "notebooks").glob("[0-9][0-9]-*.ipynb")
+    if path != GUIDED_TEMPLATE
+)
+NOTEBOOKS = [*REFERENCE_NOTEBOOKS, GUIDED_TEMPLATE, *STUDENT_NOTEBOOKS]
+CASE_STUDY_SECTIONS = (
+    "Investigation contract",
+    "Data provenance and fitness for purpose",
+    "Purposeful exploration",
+    "Experimental boundaries and baseline",
+    "Mathematical model",
+    "Student implementation and verification",
+    "Results, uncertainty, and practical meaning",
+    "Failure analysis",
+    "Conclusion and production decision",
+)
 
 
 @pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=lambda path: path.name)
@@ -46,6 +62,31 @@ def test_reference_notebook_explains_student_transfer(notebook_path: Path) -> No
 
     assert "**What this example models.**" in introduction
     assert "**Your project version.**" in introduction
+
+
+def test_project_has_its_six_student_notebooks() -> None:
+    names = [path.name[:2] for path in STUDENT_NOTEBOOKS]
+    assert names == ["01", "02", "03", "04", "05", "06"]
+
+
+@pytest.mark.parametrize("notebook_path", STUDENT_NOTEBOOKS, ids=lambda path: path.name)
+def test_student_notebook_tells_the_complete_case_study(notebook_path: Path) -> None:
+    notebook = nbformat.read(notebook_path, as_version=4)
+    markdown = "\n".join(
+        cell.source for cell in notebook.cells if cell.cell_type == "markdown"
+    )
+    code = "\n".join(cell.source for cell in notebook.cells if cell.cell_type == "code")
+
+    for number, section in enumerate(CASE_STUDY_SECTIONS, start=1):
+        assert f"## {number}. {section}" in markdown, section
+    assert "STUDENT WORK" not in markdown
+    assert "Governing question" in notebook.cells[0].source
+    # Reusable behaviour is imported from the package, never pointed at the
+    # template example configuration or at a private absolute path.
+    assert "from dsm_project" in code
+    assert "configs/fitness.toml" in code
+    assert "configs/example.toml" not in code
+    assert "/Users/" not in code
 
 
 def test_guided_template_contains_complete_applied_story() -> None:
