@@ -6,14 +6,46 @@ from collections.abc import Callable
 from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
+from dsm_project.algorithms.student import (
+    DBSCAN,
+    PCA,
+    DecisionTreeClassifier,
+    DecisionTreeRegressor,
+    GradientBoostingRegressor,
+    KMeans,
+    KNeighborsClassifier,
+    KNeighborsRegressor,
+    LinearRegression,
+    LogisticRegression,
+    MLPClassifier,
+    MLPRegressor,
+    RandomForestClassifier,
+    RandomForestRegressor,
+)
 
 EstimatorFactory = Callable[..., Any]
 
-# The transparent linear regressor is the completed exemplar. Students add
-# reviewed implementations here; trusted-library references do not belong in
-# this mapping.
+# Stable names used in configuration, notebooks, and model metadata. The
+# course-provided BatchLinearRegressor exemplar stays registered so the
+# untouched guided template keeps running; every other entry is implemented in
+# ``dsm_project.algorithms.student``. Trusted-library references never belong
+# in this mapping.
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
+    "linear_regression": LinearRegression,
+    "logistic_regression": LogisticRegression,
+    "knn_regressor": KNeighborsRegressor,
+    "knn_classifier": KNeighborsClassifier,
+    "decision_tree_regressor": DecisionTreeRegressor,
+    "decision_tree_classifier": DecisionTreeClassifier,
+    "random_forest_regressor": RandomForestRegressor,
+    "random_forest_classifier": RandomForestClassifier,
+    "gradient_boosting_regressor": GradientBoostingRegressor,
+    "mlp_regressor": MLPRegressor,
+    "mlp_classifier": MLPClassifier,
+    "pca": PCA,
+    "kmeans": KMeans,
+    "dbscan": DBSCAN,
 }
 
 
