@@ -254,8 +254,7 @@ The [model card](docs/MODEL_CARD.md) and
 
 ## Credits
 
-This repository is built on the course project template by Randy R. Davila
-(MIT license; see [`LICENSE`](LICENSE)). The template supplied the package
+This repository is built on the course project template by Randy R. Davila. The template supplied the package
 skeleton, configuration and artifact contracts, FastAPI service, CI workflows,
 the `BatchLinearRegressor` exemplar in `algorithms/linear.py`, and the
 `examples/` reference notebooks. The fitness data pipeline, every algorithm in
