@@ -15,6 +15,7 @@ from dsm_project.experiments import (
     fit_supervised_candidate,
     run_clustering_example,
     run_pca_example,
+    train_final_calorie_model,
 )
 from dsm_project.monitoring import configure_logging
 from dsm_project.service import create_app
@@ -58,6 +59,11 @@ def build_parser() -> argparse.ArgumentParser:
         "download-data", help="download and verify the pinned fitness dataset"
     )
     download.add_argument("--directory", default="data/local")
+    fitness = commands.add_parser(
+        "train-fitness",
+        help="fit the calorie model chosen in notebook 05 and write its bundle",
+    )
+    fitness.add_argument("--output", default="artifacts/fitness-calories")
     train = commands.add_parser("train-example", help="write an example model bundle")
     train.add_argument("--model", default="logistic_regression")
     train.add_argument("--output", default="artifacts/example-classifier")
@@ -80,6 +86,16 @@ def main() -> None:
         paths = download_fitness_data(arguments.directory)
         for name, path in paths.items():
             print(f"Verified {name}: {path}")
+        return
+    if arguments.command == "train-fitness":
+        config = load_config(arguments.config)
+        dataset = load_project_dataset(config)
+        result = train_final_calorie_model(config)
+        output = save_bundle(result, dataset, config, Path(arguments.output))
+        print(
+            f"Saved {result.model_name} (test MAE {result.metric_value:.3f} kcal, "
+            f"{result.train_rows} training rows): {output}"
+        )
         return
     if arguments.command == "train-example":
         config = load_config(arguments.config)

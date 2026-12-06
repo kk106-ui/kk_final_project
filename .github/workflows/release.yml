@@ -11,7 +11,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,6 +28,8 @@ jobs:
           uv sync --locked
           uv run python scripts/setup_project.py
           uv run ruff check src tests scripts
+          uv run ruff format --check src tests scripts
+          uv run dsm-project download-data
           uv run pytest -q
 
       - name: Build distributable artifacts
