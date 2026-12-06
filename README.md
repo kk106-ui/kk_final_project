@@ -1,376 +1,268 @@
-# Data Science and Machine Learning Project Template
+# Smart Fitness Calorie Predictor
 
-This is the starting repository for final projects in Rice University
-CMOR 438 / INDE 577. It is a small but complete machine-learning system that
-students extend throughout the semester. The goal is not merely to fit models
-in notebooks. The goal is to learn how mathematical ideas become tested,
-reviewed, reproducible, deployable, and observable software.
+**Final project for CMOR 438 / INDE 577 (Data Science and Machine Learning, Rice University).**
 
-> **The template supplies the production shell; your team supplies the
-> scientific and product substance.** You will bring your own data, implement
-> course algorithms, write tests, compare your work with trusted libraries,
-> and promote reviewed code through an experiment-to-production workflow.
+How accurately can we predict the calories someone burns in a workout from
+their body measurements and what a fitness tracker records during the session?
+This repository answers that question with ten machine-learning algorithms that
+I implemented from scratch, six case-study notebooks, a tested Python package,
+and a small prediction API.
 
-Read [`ASSIGNMENT.md`](ASSIGNMENT.md) before changing the template. It defines
-the final product and, in particular, what students must write in each guided
-algorithm or multi-algorithm case study.
+The short version of the answer:
 
-## What you inherit and what you own
+- A published physiology equation (Keytel et al., 2005) is off by about
+  **26 kcal** on average, compared with about 53 kcal for always guessing the
+  mean.
+- Models learned from the data do much better. The best general-purpose model,
+  a neural network, gets to **0.34 kcal**.
+- A linear model with the right structure reaches **0.25 kcal on the sealed test
+  set**. That is exactly the error caused by the labels being rounded to whole
+  numbers.
+- The near-perfect fit turned out to be the most important finding: the
+  dataset's `Calories` column is the Keytel equation with its weight
+  coefficients divided by 2.2 (a pounds-vs-kilograms mix-up), rounded to whole
+  kcal. So the models recover a formula, **not real human physiology**.
+  [Limitations](#limitations-and-responsible-use) explains what that means for
+  using the work.
 
-The untouched template already runs this vertical slice:
+## Results at a glance
 
-```text
-configuration
-    -> validated data adapter
-    -> declared learning task
-    -> reproducible reference experiment
-    -> versioned model artifact
-    -> prediction API and small browser client
-    -> structured logs, tests, container, and CI
-```
+Validation mean absolute error (MAE) in kcal, all fitted on the same 9,000
+training sessions (lower is better):
 
-That working slice lets you observe production behavior before you change it.
-It is scaffolding, not the final project.
+| Model | Package class | MAE (kcal) |
+|---|---|---|
+| Always predict the training mean | (baseline) | 52.6 |
+| Published Keytel (2005) formula | `baselines.keytel_calories` | 25.7 |
+| Linear regression, raw inputs | `LinearRegression` | 8.25 |
+| Linear regression + duration × heart rate | `LinearRegression` | 6.04 |
+| Decision tree (depth 12) | `DecisionTreeRegressor` | 3.86 |
+| Random forest (60 trees) | `RandomForestRegressor` | 1.98 |
+| Gradient boosting | `GradientBoostingRegressor` | 0.80 |
+| Neural network (64, 32), tanh | `MLPRegressor` | 0.33 |
+| **Linear regression on Keytel's rate × time structure** (selected) | `LinearRegression` + `features.keytel_features` | **0.25** |
 
-| The template gives you | Your team must add or replace |
-| --- | --- |
-| Package, configuration, and test structure | A specific user, question, and product contract |
-| A public offline wine-data example | Your own documented, lawful data boundary |
-| Simple baselines and one transparent linear-regression exemplar | Applicable course algorithms implemented by your team |
-| Clearly labeled scikit-learn reference experiments | Mathematical derivations and differential comparisons |
-| Artifact save/load contract | A justified model-selection and promotion decision |
-| FastAPI prediction service and minimal client | Product behavior useful to your intended user |
-| Logging, CI, container, and release workflows | Domain-specific monitoring, failure tests, and operations evidence |
+The selected model was then refitted on train + validation and scored **once**
+on the 3,000 sealed test sessions: **MAE 0.253 kcal (95 % CI 0.247–0.258)**.
+Low / medium / high burn labels derived from its predictions reach a test
+macro-F1 of **0.995**.
 
-Calling a scikit-learn model does **not** satisfy an algorithm-implementation
-requirement. Reference models are measuring instruments: use them to check and
-compare student-authored code.
+## The notebooks
 
-## Before you begin
+Each notebook answers one part of the question and follows the course's
+nine-section [case-study standard](docs/NOTEBOOK_CASE_STUDY_STANDARD.md).
 
-Install these tools:
+| Notebook | Question | Algorithms used (all from `src/`) |
+|---|---|---|
+| [01 · Question, data, and baselines](notebooks/01-data-question-and-baseline.ipynb) | What am I predicting, can the data support it, and what is the error to beat? | baselines only |
+| [02 · Linear regression](notebooks/02-linear-regression.ipynb) | How far does a linear model get, and what rule produced the labels? | linear regression (normal equation, gradient descent, ridge) |
+| [03 · Classifying burn level](notebooks/03-classifying-burn-level.ipynb) | Can sessions be labelled low / medium / high? | logistic regression (softmax), k-nearest neighbours |
+| [04 · Trees and ensembles](notebooks/04-trees-and-ensembles.ipynb) | Can flexible models find the structure without being told? | decision tree, random forest, gradient boosting |
+| [05 · Neural network and model selection](notebooks/05-neural-network-and-model-selection.ipynb) | Does a neural network help, and which model ships? | multilayer perceptron, plus every model above |
+| [06 · Workout profiles and unusual sessions](notebooks/06-workout-profiles-and-unusual-sessions.ipynb) | Without labels, what kinds of sessions exist and which are unusual? | PCA, k-means, DBSCAN |
 
-- [Git](https://git-scm.com/);
-- [uv](https://docs.astral.sh/uv/);
-- [VS Code](https://code.visualstudio.com/) with the Python and Jupyter
-  extensions; and
-- a GitHub account.
+[`notebooks/README.md`](notebooks/README.md) has the main finding of each one.
 
-Docker is useful for the deployment milestone but is not required for the
-first setup. All commands below run in macOS Terminal, Linux shells, Windows
-PowerShell, and the VS Code terminal unless a platform-specific alternative is
-shown.
+## Quick start
 
-## 1. Create your team's repository
-
-1. Click **Use this template** near the top of this GitHub page.
-2. Choose **Create a new repository**.
-3. Select the owner agreed upon by the team and give the repository a
-   descriptive product name.
-4. Clone the newly created repository. Do not clone this template and push
-   student work back to it.
+You need [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/).
+Run everything from the repository root:
 
 ```bash
-git clone YOUR-NEW-REPOSITORY-URL
-cd YOUR-NEW-REPOSITORY-NAME
+git clone https://github.com/kk106-ui/kk_final_project.git
+cd kk_final_project
+uv sync --locked                          # exact locked environment in .venv
+uv run python scripts/setup_project.py    # checks imports, installs the "DSM Project" kernel
+uv run dsm-project download-data          # downloads and hash-checks the dataset into data/local/
 ```
 
-Each teammate clones the same team repository. Do not create unrelated copies
-for each teammate.
-
-## 2. Build and verify the untouched environment
-
-Run these commands from the repository root:
-
-```bash
-uv sync --locked
-uv run python scripts/setup_project.py
-uv run dsm-project verify
-uv run ruff check src tests scripts
-uv run pytest -q
-```
-
-What those commands do:
-
-- `uv sync --locked` creates `.venv` and installs the exact locked dependency
-  set. Do not activate the environment manually when using `uv run`.
-- `setup_project.py` verifies imports and installs the **DSM Project** notebook
-  kernel. It does not launch JupyterLab.
-- `dsm-project verify` exercises data, supervised, and unsupervised reference
-  paths.
-- Ruff checks Python quality; pytest checks units, integration boundaries, the
-  API, repository rules, and all example notebooks from clean kernels.
-
-In VS Code, open the repository folder—not merely an individual notebook. When
-opening a notebook, select the **DSM Project** kernel. Do not begin project work
-until the untouched template passes locally.
-
-## 3. Define the product before fitting a model
-
-Open a small issue for the proposal, then complete these documents in a branch:
-
-1. [`docs/PRODUCT_CONTRACT.md`](docs/PRODUCT_CONTRACT.md): intended user,
-   supported decision or investigation, prohibited uses, task-algorithm matrix,
-   evaluation rule, and system boundary.
-2. [`docs/DATASET_CARD.md`](docs/DATASET_CARD.md): source, license, observation
-   unit, sampling process, fields, targets, sensitive attributes, and limits.
-3. [`docs/TEAM_OWNERSHIP.md`](docs/TEAM_OWNERSHIP.md): individual ownership and
-   shared review responsibilities.
-4. [`docs/decisions/0001-project-scope.md`](docs/decisions/0001-project-scope.md):
-   the first durable engineering decision.
-
-Be precise about what one row represents and what information exists at the
-moment a prediction or analysis would be made. Many apparent modeling successes
-are data leakage in disguise.
-
-## 4. Bring your own data safely
-
-The repository intentionally does not assume that student data can be
-published.
-
-Start with the cross-domain catalog in
-[`docs/PUBLIC_DATA_SOURCES.md`](docs/PUBLIC_DATA_SOURCES.md). It links public
-repositories in science, health, engineering, climate, economics, society,
-transportation, geospatial analysis, and knowledge graphs, with access and
-modeling cautions for each area.
-
-1. Place local files under `data/local/`. Git ignores this directory.
-2. Copy the student configuration example.
-
-macOS, Linux, or Git Bash:
-
-```bash
-cp configs/student.toml.example configs/student.toml
-```
-
-Windows PowerShell:
-
-```powershell
-Copy-Item configs/student.toml.example configs/student.toml
-```
-
-3. Edit `configs/student.toml` with the dataset path, identifier, feature
-   columns, task targets, metrics, and split rule.
-4. Adapt `src/dsm_project/data/csv_adapter.py` or write a new adapter and
-   register it explicitly in `src/dsm_project/data/registry.py`.
-5. Add a small public, deidentified, or constructed fixture under
-   `data/fixtures/` so CI can test schema and transformations without private
-   data or credentials.
-6. Add tests for missing fields, duplicate identifiers, invalid values, and
-   leakage boundaries before training.
-
-Never commit credentials, `.env`, private data, restricted data, or large raw
-files. If data live in a database or object store, commit retrieval code and
-metadata—not secret keys or an unauthorized copy. Read [`data/README.md`](data/README.md)
-and [`SECURITY.md`](SECURITY.md) before opening the first data pull request.
-
-## 5. Implement algorithms as production code
-
-Read [`STUDENT_IMPLEMENTATION_GUIDE.md`](STUDENT_IMPLEMENTATION_GUIDE.md) before
-writing an estimator. Student-owned algorithms belong in:
-
-```text
-src/dsm_project/algorithms/student/
-```
-
-For each applicable course algorithm:
-
-1. Define the mathematical objective, inputs, fitted state, outputs,
-   assumptions, and failure conditions.
-2. Implement a typed and documented class in the student package. Use NumPy-
-   style docstrings.
-3. Add it to `STUDENT_ALGORITHMS` in
-   `src/dsm_project/algorithms/registry.py`.
-4. Test a hand-computable or analytic case.
-5. Test invalid parameters, shape boundaries, use before fitting, numerical
-   behavior, and reproducibility.
-6. Compare with a trusted implementation when objectives and conventions
-   match. A disagreement must be investigated and explained.
-7. Drive the implementation through the configured data and experiment
-   boundaries.
-8. Use a notebook to teach and visualize the evidence, not to hide reusable
-   implementation state.
-
-The included `BatchLinearRegressor` is the standard to study first. It is a
-transparent exemplar, not permission to copy and rename an implementation.
-
-## 6. Build self-contained applied case studies
-
-Follow the full
-[`notebook case-study standard`](docs/NOTEBOOK_CASE_STUDY_STANDARD.md). The goal
-is an accessible technical article backed by professional package code—not a
-code dump and not an unreviewed production system living in notebook state.
-
-The completed `examples/` notebooks cover the course families and execute in
-CI:
-
-- data and task contracts;
-- linear and logistic regression;
-- support vector machines and kernels;
-- nearest neighbors;
-- trees and ensembles;
-- neural networks;
-- model selection;
-- clustering; and
-- dimensionality reduction.
-
-Create project notebooks under `notebooks/` from
-[`00-guided-case-study-template.ipynb`](notebooks/00-guided-case-study-template.ipynb).
-Each notebook must use data analysis and machine learning to answer one real
-scientific, engineering, social, or operational question on the team's chosen
-data. It may use one algorithm or a justified mixture of algorithms. Students
-must make and defend the data, modeling, metric, diagnostic, and promotion
-choices; the template guides the sequence without supplying those answers.
-
-The notebook must define its question and notation, explain what each important
-code cell is doing and why, interpret evidence in prose, identify failures, and
-reach a bounded conclusion. It must restart successfully from top to bottom.
-Training, validation, API, and monitoring behavior belongs under `src/` or
-`scripts/`; the notebook imports that tested behavior and explains what it
-reveals.
-
-## 7. Work like a software team
-
-Start each coherent change from an issue and a current `main` branch:
-
-```bash
-git switch main
-git pull --ff-only
-git switch -c team/short-purpose
-```
-
-Make the smallest coherent change, run focused tests while working, then run
-the complete local gate:
+**Run the checks** (the same commands CI runs):
 
 ```bash
 uv run ruff check src tests scripts
+uv run ruff format --check src tests scripts
 uv run pytest -q
-uv build
-git status
 ```
 
-Stage only files you understand:
+The full test suite executes all notebooks from a clean kernel, so it takes a
+few minutes. To run only the fast unit tests:
 
 ```bash
-git add PATHS-YOU-INTEND-TO-COMMIT
-git commit -m "Describe the completed behavior"
-git push -u origin team/short-purpose
+uv run pytest -q --ignore=tests/test_notebooks.py
 ```
 
-Open a pull request, link the issue with `Closes #NUMBER`, complete the provided
-checklist, and request a teammate review. The author explains the mathematics
-and evidence; the reviewer checks scientific meaning, leakage, interfaces,
-tests, security, and operational consequences. Merge only after CI and review
-pass. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full contract.
+**Open the notebooks** in VS Code or Jupyter and choose the **DSM Project**
+kernel. They work whether the kernel starts in the repository root or in
+`notebooks/`.
 
-## 8. Exercise the production path
-
-The reference commands make the software behavior visible:
+**Train and serve the selected model:**
 
 ```bash
-# Train and save a versioned example artifact.
-uv run dsm-project train-example
-
-# Start the API with that artifact.
-uv run dsm-project serve
+uv run dsm-project --config configs/fitness.toml train-fitness
+uv run dsm-project serve --artifact artifacts/fitness-calories
 ```
 
-Open <http://127.0.0.1:8000> while the server is running. Useful interfaces are:
-
-- `GET /health`: service and loaded-model identity;
-- `GET /model`: artifact metadata;
-- `POST /predict`: validated inference requests; and
-- `GET /docs`: generated interactive API documentation.
-
-Stop the server with `Ctrl+C`. The final project must replace or extend this
-reference behavior so it serves the declared user and a reviewed student model.
-
-When Docker is available:
+Then send a session (features in the order `Age, Height, Weight, Duration,
+Heart_Rate, Body_Temp, Is_Male`) to the API:
 
 ```bash
-docker compose up --build
+curl -s -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{"rows": [[30, 175, 75, 20, 100, 40.2, 1]]}'
 ```
 
-This creates the same service in an isolated container. The GitHub container
-workflow verifies that a clean image starts and satisfies the health contract.
+`GET /health`, `GET /model` (artifact metadata), and `GET /docs` (interactive
+API documentation) are also available.
 
-## 9. Promote evidence, not merely a high score
+**Use the algorithms directly.** Every estimator follows the scikit-learn
+interface, so it works with `Pipeline`, `clone`, and `get_params`:
 
-Professional model selection separates at least three roles:
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
-- training data fit candidate parameters;
-- validation or cross-validation evidence guides design and selection; and
-- final test data estimate performance once after the procedure is frozen.
+from dsm_project.algorithms.student import GradientBoostingRegressor, KMeans
 
-Retain baselines and losing candidates. Report uncertainty, meaningful slices,
-failure cases, computational cost, and task-appropriate metrics. For
-classification, explain the consequences of each confusion-matrix error; for
-unsupervised work, define stability, reconstruction, density, geometry, or
-scientific utility rather than silently treating hidden labels as training
-targets.
+model = make_pipeline(StandardScaler(), GradientBoostingRegressor(n_estimators=500, random_state=0))
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
 
-Promote a student model into the API only after its mathematical, unit,
-differential, integration, and review gates pass. Save model identity,
-configuration, feature order, data provenance, metrics, limitations, and a
-rollback target with the artifact.
+profiles = KMeans(n_clusters=4, random_state=0).fit(X_scaled).labels_
+```
 
-## 10. Operate and release the product
+## Data
 
-Complete [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) and
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md). Demonstrate that logs and metrics can
-answer: What failed? For which request? Under which model and data contract?
-What changed? Can the team reproduce and roll back the result?
+| | |
+|---|---|
+| **Dataset** | [Calorie Burnt 15k](https://huggingface.co/datasets/mnemoraorg/calorie-burnt-15k) on Hugging Face |
+| **Pinned revision** | `9dca55da9b358b69ec4b1473e586255ba5bca8d1` (first retrieved 2026-10-31) |
+| **Files** | `raw_exercise.csv` (age, gender, height, weight, duration, heart rate, body temperature) and `raw_calories.csv` (calories), joined on `User_ID` |
+| **Size** | 15,000 sessions, one per person |
+| **License** | ECL-2.0, as declared on the Hugging Face dataset card |
+| **Original source** | Not documented on the card. The same table circulates as a Kaggle "calories burnt" dataset. The evidence in notebooks 01–02 indicates the data is synthetic. |
 
-A version tag such as `v0.1.0` triggers the release workflow only after the
-team is ready. It rebuilds and verifies the project, creates source and wheel
-artifacts with checksums, and publishes a GitHub release.
+The raw data is **not committed**. `uv run dsm-project download-data` (or
+`download_fitness_data` in Python) downloads the two files from the pinned
+revision and checks their SHA-256 hashes. The loader then refuses any file
+whose hash doesn't match, so every run sees exactly the same data. The loader
+also validates the merge: no duplicated or unmatched IDs, no missing values,
+known gender codes, and physically plausible ranges.
 
-## Repository map
+The 60 / 20 / 20 train / validation / test split is fixed by seed 438 and stored
+with the data. Low / medium / high cutoffs (50 and 115 kcal) are learned from
+training rows only. The test set was opened once, in notebook 05.
 
-| Location | Responsibility |
-| --- | --- |
-| `configs/` | Versioned experiment and data-boundary declarations |
-| `data/local/` | Ignored student data; never committed |
-| `data/fixtures/` | Small CI-safe schema and failure examples |
-| `examples/` | Completed course-topic case studies; reference only |
-| `notebooks/` | Guided, self-contained student case studies on chosen data |
-| `src/dsm_project/data/` | Adapters, validation, provenance, and tasks |
-| `src/dsm_project/algorithms/student/` | Student-authored course algorithms |
-| `src/dsm_project/algorithms/registry.py` | Explicit bridge from student code to the system |
-| `src/dsm_project/experiments/` | Repeatable experiments and trusted references |
-| `src/dsm_project/evaluation/` | Metrics and comparison evidence |
-| `src/dsm_project/artifacts/` | Versioned model save/load contract |
-| `src/dsm_project/service/` | API and minimal analytical client |
-| `src/dsm_project/monitoring/` | Structured operational evidence |
-| `scripts/` | Repeatable setup, training, and system checks |
-| `tests/` | Unit, mathematical, integration, API, notebook, and contract tests |
-| `docs/` | Product, data, model, ownership, decisions, and operations records |
-| `.github/` | Issues, pull requests, dependency updates, CI, containers, and releases |
+CI tests use a small **constructed** fixture under `data/fixtures/fitness/`:
+240 made-up sessions generated by `scripts/make_fitness_fixture.py` from the
+published equation. It contains no rows of the real dataset.
 
-## Completion standard
+Full details are in the [dataset card](docs/DATASET_CARD.md).
 
-Use [`PROJECT_CHECKLIST.md`](PROJECT_CHECKLIST.md) as the definition of done and
-[`MILESTONES.md`](MILESTONES.md) as the recommended sequence. A strong project
-is not the one with the most algorithms or highest isolated score. It is the
-one whose mathematical claims, data boundaries, code, evidence, interfaces,
-and operational behavior agree—and can be reproduced and reviewed by someone
-outside the team.
+## What's in the package
 
-## Common mistakes to avoid
+```text
+src/dsm_project/
+├── algorithms/student/        # my implementations (no scikit-learn estimators inside)
+│   ├── linear_models/         # LinearRegression, LogisticRegression (softmax)
+│   ├── neighbors/             # KNeighborsRegressor, KNeighborsClassifier
+│   ├── trees/                 # DecisionTreeRegressor, DecisionTreeClassifier (CART)
+│   ├── ensembles/             # RandomForestRegressor/Classifier, GradientBoostingRegressor
+│   ├── neural_networks/       # MLPRegressor, MLPClassifier (backprop, Adam/SGD)
+│   ├── decomposition/         # PCA (SVD)
+│   ├── clustering/            # KMeans (k-means++), DBSCAN
+│   └── _validation.py         # shared input checks and NotFittedError
+├── data/fitness.py            # pinned download, hash check, merge + validation, split, adapter
+├── data/splits.py             # seeded train/validation/test split
+├── features.py                # feature matrix, interaction, Keytel design, burn-level cutoffs
+├── baselines.py               # Keytel et al. (2005) equation
+├── evaluation/                # metrics, bootstrap intervals, subgroup errors, permutation importance
+├── experiments/fitness.py     # trains/tests the selected model (dsm-project train-fitness)
+├── visualization.py           # shared plot style and colour palette
+├── paths.py                   # finds the repository root from any working directory
+├── artifacts/, service/, monitoring/, cli.py   # model bundle, FastAPI service, logging, CLI
+```
 
-- Running commands outside the repository root.
-- Selecting a global Python kernel instead of **DSM Project**.
-- Committing `data/local/`, credentials, generated artifacts, or `.env`.
-- Implementing reusable behavior only in notebooks.
-- Presenting a scikit-learn call as a student-authored algorithm.
-- Scaling or selecting features before the train/test boundary is established.
-- Repeatedly inspecting the final test set during development.
-- Merging directly to `main` without an issue, review, and passing CI.
-- Reporting one aggregate metric without baselines, uncertainty, slices, or
-  failure analysis.
-- Deploying a model without artifact identity, logs, monitoring, or rollback.
+All the estimators are registered in
+[`algorithms/registry.py`](src/dsm_project/algorithms/registry.py). They have
+NumPy-style docstrings with the math, type hints, input validation, explicit
+fitted attributes, and seeded randomness. scikit-learn is used only for
+`BaseEstimator` plumbing (parameters, cloning, pipelines) and as a reference
+in tests and notebooks.
 
-If setup fails, include the command, complete error, operating system,
-`uv --version`, `uv run python --version`, and `uv run python -c "import sys;
-print(sys.executable)"` in a bug issue. Do not solve environment problems by
-installing unrelated packages globally.
+| Algorithm family | Classes | Tests |
+|---|---|---|
+| Linear regression | `LinearRegression` | `tests/test_linear_models.py` |
+| Logistic regression | `LogisticRegression` | `tests/test_linear_models.py` |
+| k-nearest neighbours | `KNeighborsRegressor`, `KNeighborsClassifier` | `tests/test_neighbors.py` |
+| Decision trees | `DecisionTreeRegressor`, `DecisionTreeClassifier` | `tests/test_trees_and_ensembles.py` |
+| Random forest | `RandomForestRegressor`, `RandomForestClassifier` | `tests/test_trees_and_ensembles.py` |
+| Gradient boosting | `GradientBoostingRegressor` | `tests/test_trees_and_ensembles.py` |
+| Neural networks | `MLPRegressor`, `MLPClassifier` | `tests/test_neural_networks.py` |
+| PCA | `PCA` | `tests/test_unsupervised.py` |
+| k-means | `KMeans` | `tests/test_unsupervised.py` |
+| DBSCAN | `DBSCAN` | `tests/test_unsupervised.py` |
+| Shared contract (every estimator) | | `tests/test_student_contracts.py` |
+
+The tests cover hand-computable and analytic cases, agreement with
+scikit-learn, invalid inputs and hyperparameters, use before fitting, output
+shapes, and reproducibility under a seed. Further tests cover the data
+pipeline (`tests/test_fitness_data.py`), metrics and intervals
+(`tests/test_evaluation.py`), the baseline formula (`tests/test_baselines.py`),
+the model bundle and API (`tests/test_artifact_and_service.py`), and notebook
+structure and execution (`tests/test_notebooks.py`).
+
+## Continuous integration
+
+[`.github/workflows/quality.yml`](.github/workflows/quality.yml) runs on every
+push to `main` and every pull request:
+
+1. clean install from the lockfile (`uv sync --locked`);
+2. lint and format checks;
+3. download of the pinned dataset with hash verification;
+4. package build;
+5. the full test suite, including executing every notebook;
+6. an end-to-end smoke test of the API.
+
+No secrets are needed, because the dataset is public.
+
+## Limitations and responsible use
+
+- **The labels are a formula, not measurements.** Notebook 02 shows that
+  `Calories` is the Keytel (2005) equation with its weight terms divided by
+  2.2, rounded to integers. The 0.25 kcal test error means the formula was
+  recovered. It does **not** mean anyone's real energy use can be predicted
+  that well. Compared with the published equation, the dataset (and any
+  model trained on it) gives men lower and women higher calorie burns.
+- **Narrow coverage.** Sessions last 1–30 minutes, heart rate never exceeds
+  128 bpm, and BMI ranges from about 19 to 29. Tree models silently predict
+  the 30-minute value for longer sessions (notebook 04), and DBSCAN flags
+  such inputs as unusual (notebook 06).
+- **Unknown provenance.** The dataset card doesn't say how the data was made,
+  and body temperatures around 40 °C aren't realistic.
+- **Not for real users.** The served model is a demonstration of the full
+  workflow. A real app should use the published equation, or better, be
+  refitted on measured energy expenditure.
+
+The [model card](docs/MODEL_CARD.md) and
+[product contract](docs/PRODUCT_CONTRACT.md) cover this in more detail.
+
+## More documentation
+
+- [Product contract](docs/PRODUCT_CONTRACT.md): user, decisions, task–algorithm matrix, evaluation rule
+- [Dataset card](docs/DATASET_CARD.md): provenance, schema, splits, limitations
+- [Model card](docs/MODEL_CARD.md): the selected model, its evaluation, and its limits
+- [Operations](docs/OPERATIONS.md): how the artifact is built, served, monitored, and rolled back
+- [Project scope decision](docs/decisions/0001-project-scope.md)
+
+## Credits
+
+This repository is built on the course project template by Randy R. Davila
+(MIT license; see [`LICENSE`](LICENSE)). The template supplied the package
+skeleton, configuration and artifact contracts, FastAPI service, CI workflows,
+the `BatchLinearRegressor` exemplar in `algorithms/linear.py`, and the
+`examples/` reference notebooks. The fitness data pipeline, every algorithm in
+`algorithms/student/`, the evaluation tools, tests, notebooks, and
+documentation were written for this project.
+
+Keytel, L. R., et al. (2005). Prediction of
+energy expenditure from heart rate monitoring during submaximal exercise.
+*Journal of Sports Sciences*, 23(3), 289–297.
+https://doi.org/10.1080/02640410470001730089
